@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>YKS Takip</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+    <h1>YKS Takip</h1>
+  </div>
+  <div class="page-chip"><span class="chip-dot"></span><span id="pageIcon"></span><b id="pageName"></b></div>
+  <span id="todayLabel" class="muted"></span>
+</div></header>
+
+<main id="tab-timer" class="tab">
+  <section class="card timer-card">
+    <div class="timer-top">
+      <span class="live-pill"><i></i>Çalışılıyor</span>
+      <button type="button" id="zenBtn" class="zen-btn" title="Tam ekran odak modu (Esc ile çık)">⛶ Odak Modu</button>
+    </div>
+    <div id="clock" class="clock" aria-live="off">00:00:00</div>
+    <div class="row timer-meta">
+      <select id="subject" aria-label="Ders"></select>
+      <input id="qCountIn" type="number" min="0" max="999" inputmode="numeric" placeholder="Soru (ops.)" aria-label="Çözülen soru sayısı">
+    </div>
+    <input id="note" type="text" maxlength="140" placeholder="Kısa not (opsiyonel)">
+    <div class="pomo">
+      <label class="chk"><input type="checkbox" id="pomoOn"> 🍅 Pomodoro</label>
+      <span class="pomo-set"><input id="pomoWork" type="number" min="1" max="120" value="25"> dk odak</span>
+      <span class="pomo-set"><input id="pomoBrk" type="number" min="1" max="60" value="5"> dk mola</span>
+    </div>
+    <div class="ambient">
+      <span class="muted">🎧 Odak sesi:</span>
+      <div class="amb-btns" id="ambBtns">
+        <button type="button" data-amb="off" class="on">Kapalı</button>
+        <button type="button" data-amb="rain">Yağmur</button>
+        <button type="button" data-amb="brown">Kahverengi</button>
+        <button type="button" data-amb="pink">Pembe</button>
+      </div>
+      <input id="ambVol" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Ses seviyesi">
+    </div>
+    <div id="pomoStatus" class="pomo-status" hidden></div>
+    <div class="btns">
+      <button id="startBtn" class="btn primary">Başlat</button>
+      <button id="pauseBtn" class="btn" disabled>Duraklat</button>
+      <button id="finishBtn" class="btn success" disabled>Bitir ve Kaydet</button>
+    </div>
+    <button id="discardBtn" class="link" hidden>Sıfırla (kaydetmeden)</button>
+  </section>
+
+  <section class="card goalc">
+    <div class="goal-wrap">
+      <div class="ring" id="goalRing"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="42"/><circle id="goalArc" class="arc" cx="50" cy="50" r="42"/></svg><div class="ring-c"><b id="goalPct">0%</b><small>bugün</small></div></div>
+      <div class="goal-info">
+        <h2>Günlük hedef</h2>
+        <div id="goalText" class="big-sm"></div>
+        <div id="goalStreak" class="muted"></div>
+        <div id="goalCount" class="muted"></div>
+        <label class="goal-set">Hedef (saat) <input id="goalHours" type="number" min="0.5" max="16" step="0.5" inputmode="decimal"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mini">
+    <div class="mini-head"><h2>Bugünün görevleri</h2><button class="link" data-goto="agenda">Ajanda →</button></div>
+    <ul id="miniTasks" class="tasks"></ul>
+    <ul id="miniReviews" class="tasks" style="margin-top:6px"></ul>
+    <p id="miniEmpty" class="muted" hidden>Bugün için görev yok. Ajanda'dan ekleyebilirsin.</p>
+  </section>
+
+  <section class="card manual">
+    <h2>Manuel süre ekle</h2>
+    <form id="manForm" class="man-grid">
+      <label>Tarih<input id="manDate" type="date" required></label>
+      <label>Saat (bitiş)<input id="manTime" type="time" required></label>
+      <label>Ders<select id="manSubject"></select></label>
+      <label>Süre
+        <div class="two"><input id="manH" type="number" min="0" max="24" inputmode="numeric" placeholder="saat"><input id="manM" type="number" min="0" max="59" inputmode="numeric" placeholder="dk"></div>
+      </label>
+      <label>Not (opsiyonel)<input id="manNote" type="text" maxlength="140" placeholder="Kısa not"></label>
+      <label>Çözülen soru<input id="manQ" type="number" min="0" max="999" inputmode="numeric" placeholder="0"></label>
+      <button class="btn primary wide-f" type="submit">Süreyi Ekle</button>
+    </form>
+  </section>
+
+  <section class="stats">
+    <div class="card stat"><div class="muted">Bugün</div><div id="stToday" class="big">0 dk</div></div>
+    <div class="card stat"><div class="muted">Bu hafta</div><div id="stWeek" class="big">0 dk</div></div>
+    <div class="card stat"><div class="muted">Geçen hafta</div><div id="stLast" class="big">0 dk</div></div>
+    <div class="card stat"><div class="muted">Fark (geçen haftaya göre)</div><div id="stDiff" class="big">—</div><div id="stDiff2" class="muted"></div></div>
+    <div class="card stat"><div class="muted">Bu ay</div><div id="stMonth" class="big">0 dk</div></div>
+    <div class="card stat"><div class="muted">Toplam</div><div id="stTotal" class="big">0 dk</div><div id="stTotal2" class="muted"></div></div>
+    <div class="card stat"><div class="muted">Çözülen soru</div><div id="stQToday" class="big">0 soru</div><div id="stQTotal" class="muted"></div></div>
+  </section>
+
+  <section class="card"><h2>Son 7 gün</h2><div class="chart"><canvas id="chartDaily"></canvas></div></section>
+  <section class="card"><h2>Ders bazlı: bu hafta / geçen hafta</h2><div class="chart tall"><canvas id="chartSubj"></canvas></div></section>
+
+  <section class="card">
+    <h2>Kayıt geçmişi</h2>
+    <ul id="history" class="history"></ul>
+    <p id="empty" class="muted" hidden>Henüz kayıt yok.</p>
+  </section>
+
+  <section class="card">
+    <h2>Veri yedeği</h2>
+    <div id="bkStatus" class="muted" style="margin-bottom:10px"></div>
+    <div class="btns">
+      <button id="bkExport" class="btn primary">⬇ Tam yedek indir (her şey)</button>
+      <label class="btn filebtn">⬆ Yedekten yükle<input id="bkImport" type="file" accept="application/json,.json" hidden></label>
+    </div>
+    <p class="muted" style="margin:10px 0 6px">Tam yedek: oturumlar, konular, program, denemeler, ajanda, notlar, hedefler ve soru fotoğrafları. Aşağıdakiler yalnızca çalışma kayıtlarını dışa aktarır:</p>
+    <div class="btns">
+      <button id="expJson" class="btn">JSON indir</button>
+      <button id="expCsv" class="btn">CSV indir</button>
+    </div>
+  </section>
+</main>
+
+<div id="tab-topics" class="tab page" hidden>
+  <section class="card">
+    <div class="seg" role="tablist">
+      <button id="segTYT" class="seg-btn active" data-exam="TYT">TYT</button>
+      <button id="segAYT" class="seg-btn" data-exam="AYT">AYT</button>
+    </div>
+    <div class="prog-head"><span id="tpText" class="muted"></span><b id="tpPct"></b></div>
+    <div class="bar"><i id="tpBar"></i></div>
+    <div class="filters">
+      <input id="tpSearch" type="search" placeholder="Konu veya ders ara…">
+      <div class="seg small">
+        <button class="seg-btn active" data-f="all">Tümü</button>
+        <button class="seg-btn" data-f="done">Bitirilenler</button>
+        <button class="seg-btn" data-f="todo">Kalanlar</button>
+      </div>
+    </div>
+  </section>
+  <div id="tpList" class="acc-list"></div>
+</div>
+
+<div id="tab-plan" class="tab page wide" hidden>
+  <section class="card plan-head">
+    <div><h2>Haftalık Program</h2><div id="plSummary" class="muted"></div></div>
+    <button id="plReset" class="btn">Haftayı Sıfırla (tikleri kaldır)</button>
+  </section>
+  <div id="week" class="week"></div>
+</div>
+
+<div id="tab-exams" class="tab page" hidden>
+  <section class="card sim-card">
+    <div class="mini-head">
+      <h2>Gerçek YKS sınav kronometresi</h2>
+      <div class="seg small" style="width:auto">
+        <button type="button" class="seg-btn active" data-simtype="TYT">TYT (165 dk)</button>
+        <button type="button" class="seg-btn" data-simtype="AYT">AYT (180 dk)</button>
+      </div>
+    </div>
+    <div id="simClock" class="clock sim-clock">02:45:00</div>
+    <div id="simWarn" class="muted" style="text-align:center"></div>
+    <div id="simSplits" class="sim-splits"></div>
+    <div class="btns">
+      <button type="button" id="simStart" class="btn primary">Sınavı Başlat</button>
+      <button type="button" id="simPause" class="btn" disabled>Duraklat</button>
+      <button type="button" id="simFinish" class="btn success" disabled>Sınavı Bitir</button>
+    </div>
+    <div id="simSummary" class="z-ans" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Yeni deneme ekle</h2>
+    <form id="exForm" class="ex-form">
+      <div class="seg"><button type="button" class="seg-btn active" data-extype="TYT">TYT</button><button type="button" class="seg-btn" data-extype="AYT">AYT</button></div>
+      <div id="aytFieldWrap" class="seg small" hidden>
+        <button type="button" class="seg-btn active" data-field="SAY">Sayısal</button>
+        <button type="button" class="seg-btn" data-field="EA">Eşit Ağırlık</button>
+        <button type="button" class="seg-btn" data-field="SOZ">Sözel</button>
+      </div>
+      <div class="ex-meta">
+        <label>Tarih<input id="exDate" type="date" required></label>
+        <label>Deneme adı (opsiyonel)<input id="exName" type="text" maxlength="60" placeholder="ör. 3D Yayınları TYT-5"></label>
+      </div>
+      <div id="exRows" class="ex-rows"></div>
+      <div class="ex-total"><span class="muted">Toplam net</span><b id="exTotal">0</b></div>
+      <button class="btn primary" type="submit">Denemeyi Kaydet</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="seg"><button class="seg-btn active" data-view="TYT">TYT Analizi</button><button class="seg-btn" data-view="AYT">AYT Analizi</button></div>
+    <div class="target-bar">
+      <label>Hedef net (<span id="exTargetLbl">TYT</span>)<input id="exTarget" type="number" min="0" max="120" step="0.5" inputmode="decimal" placeholder="örn. 95"></label>
+      <span id="exTargetInfo" class="muted"></span>
+    </div>
+    <div id="exStats" class="stats ex-stats"></div>
+  </section>
+  <section class="card"><h2>Toplam net değişimi</h2><div class="chart"><canvas id="chExTotal"></canvas></div></section>
+  <section class="card"><h2>Ders bazlı net değişimi</h2><div class="chart tall"><canvas id="chExSubj"></canvas></div></section>
+  <section class="card"><h2>Ders ders özet</h2><div class="tbl-wrap"><table id="exTable" class="tbl"></table></div></section>
+  <section class="card"><h2>Deneme geçmişi</h2><ul id="exHist" class="history"></ul><p id="exEmpty" class="muted" hidden>Henüz deneme yok.</p></section>
+</div>
+
+<div id="tab-goals" class="tab page" hidden>
+  <section class="card">
+    <h2>YKS geri sayım</h2>
+    <div class="inline-form"><input id="cdDate" type="date" aria-label="Sınav tarihi"><button id="cdClear" class="btn">Temizle</button></div>
+    <div id="cdBody" style="margin-top:12px"></div>
+  </section>
+  <section class="card">
+    <h2>Ders bazlı haftalık hedef</h2>
+    <div id="sgSum" class="muted" style="margin-bottom:10px"></div>
+    <div id="sgList" class="sg-list"></div>
+  </section>
+  <section class="card">
+    <h2>Çalışma takvimi</h2>
+    <div class="heat-wrap"><div id="heat"></div></div>
+    <div id="heatStats" class="muted" style="margin-top:8px"></div>
+  </section>
+</div>
+
+<div id="tab-agenda" class="tab page" hidden>
+  <section class="card">
+    <div class="day-nav">
+      <button id="agPrev" class="btn" aria-label="Önceki gün">‹</button>
+      <div class="day-nav-mid"><b id="agTitle"></b><input id="agDate" type="date"></div>
+      <button id="agNext" class="btn" aria-label="Sonraki gün">›</button>
+    </div>
+    <div class="btns"><button id="agToday" class="btn">Bugün</button><button id="agMove" class="btn" hidden>Yapılmayanları bugüne taşı</button></div>
+  </section>
+  <section class="card" id="agRevCard" hidden>
+    <h2>Tekrar zamanı</h2>
+    <p class="muted" style="margin:0 0 8px">Bitirdiğin konular 1, 3, 7 ve 21. günlerde tekrar edilmeli.</p>
+    <ul id="agReviews" class="tasks"></ul>
+  </section>
+  <section class="card">
+    <form id="agForm" class="inline-form"><input id="agText" type="text" maxlength="140" placeholder="Bu güne görev ekle…" required><button class="btn primary" type="submit">Ekle</button></form>
+    <div class="prog-head"><span id="agSum" class="muted"></span></div>
+    <ul id="agList" class="tasks"></ul>
+  </section>
+</div>
+
+<div id="tab-notes" class="tab page" hidden>
+  <section class="card">
+    <h2 id="ntHead">Yeni not</h2>
+    <form id="ntForm" class="ex-form">
+      <div class="ex-meta"><label>Tarih<input id="ntDate" type="date" required></label><label>Başlık (opsiyonel)<input id="ntTitle" type="text" maxlength="80"></label></div>
+      <textarea id="ntText" rows="5" placeholder="Bugün neler oldu, neleri öğrendin, neyi tekrar etmelisin…" required></textarea>
+      <div class="btns"><button class="btn primary" type="submit" id="ntSave">Kaydet</button><button class="btn" type="button" id="ntCancel" hidden>Vazgeç</button></div>
+    </form>
+  </section>
+  <section class="card"><input id="ntSearch" type="search" placeholder="Notlarda ara…"></section>
+  <div id="ntList" class="acc-list"></div>
+</div>
+
+<div id="tab-pool" class="tab page" hidden>
+  <section class="card">
+    <h2>Soru havuzu / hata defteri</h2>
+    <form id="qForm" class="ex-form">
+      <div class="btns">
+        <label class="btn primary filebtn">📷 Fotoğraf çek<input id="qCam" type="file" accept="image/*" capture="environment" hidden></label>
+        <label class="btn filebtn">🖼 Galeriden seç<input id="qGal" type="file" accept="image/*" hidden></label>
+      </div>
+      <img id="qPreview" class="q-preview" alt="" hidden>
+      <button type="button" id="qPrevEdit" class="btn" hidden>✏ Düzenle (çiz / kırp)</button>
+      <div class="ex-meta"><label>Ders<select id="qSubject"></select></label><label>Konu<input id="qTopic" type="text" maxlength="80" placeholder="örn. Limit, Paragraf"></label></div>
+      <label class="lbl">Neden yapamadım?<select id="qReason"><option>Bilgi eksiği</option><option>İşlem hatası</option><option>Dikkat hatası</option><option>Süre yetmedi</option><option>Soruyu yanlış anladım</option><option>Diğer</option></select></label>
+      <input id="qAnswer" type="text" maxlength="40" placeholder="Doğru cevap (örn. C) – testte gizli kalır">
+      <textarea id="qNote" rows="2" placeholder="Not / doğru çözüm (opsiyonel)"></textarea>
+      <button class="btn primary" type="submit">Havuza Kaydet</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Test oluştur</h2>
+    <div class="filters"><select id="zSubject"></select><select id="zStatus"><option value="todo">Sadece çözülmeyenler</option><option value="all">Hepsi</option></select></div>
+    <div class="inline-form" style="margin-top:10px"><input id="zCount" type="number" min="1" value="20" inputmode="numeric" aria-label="Soru sayısı"><button id="zStart" class="btn primary">Testi Başlat</button></div>
+    <div id="zAvail" class="muted" style="margin-top:8px"></div>
+    <ul id="zHist" class="tasks" style="margin-top:10px"></ul>
+  </section>
+
+  <section class="card" id="qStats">
+    <div class="mini-head"><h2>Hata analizi</h2><select id="qaScope" style="width:auto"><option value="all">Tüm sorular</option><option value="todo">Çözülmeyenler</option></select></div>
+    <div id="qaBody"></div>
+  </section>
+
+  <section class="card">
+    <div class="filters"><select id="qfSubject"></select><select id="qfStatus"><option value="all">Tümü</option><option value="todo">Çözülmeyenler</option><option value="done">Çözülenler</option></select></div>
+    <input id="qfSearch" type="search" placeholder="Konu veya notta ara…" style="margin-top:10px">
+    <div id="qCount" class="muted" style="margin-top:8px"></div>
+  </section>
+  <div id="qGrid" class="q-grid"></div>
+</div>
+
+<dialog id="eDialog">
+  <div class="dlg">
+    <div class="e-tools">
+      <button type="button" class="btn on" data-tool="pen">✏ Kalem</button>
+      <button type="button" class="btn" data-tool="crop">✂ Kırp</button>
+      <button type="button" class="dot on" data-color="#ef6b6b" style="background:#ef6b6b" aria-label="Kırmızı"></button>
+      <button type="button" class="dot" data-color="#f2b84b" style="background:#f2b84b" aria-label="Sarı"></button>
+      <button type="button" class="dot" data-color="#4cc9e0" style="background:#4cc9e0" aria-label="Mavi"></button>
+      <button type="button" class="dot" data-color="#2fbf8a" style="background:#2fbf8a" aria-label="Yeşil"></button>
+      <button type="button" class="dot" data-color="#ffffff" style="background:#fff" aria-label="Beyaz"></button>
+      <select id="ePw" style="width:auto"><option value="3">İnce</option><option value="4" selected>Orta</option><option value="9">Kalın</option></select>
+      <button type="button" id="eUndo" class="btn">↶ Geri al</button>
+    </div>
+    <div class="e-wrap"><canvas id="eCanvas"></canvas></div>
+    <div class="btns"><button type="button" id="eApply" class="btn" hidden>Kırpmayı uygula</button><button type="button" id="eSave" class="btn primary">Kaydet</button><button type="button" id="eCancel" class="btn">Vazgeç</button></div>
+  </div>
+</dialog>
+
+<dialog id="zDialog">
+  <div class="dlg" id="zBody"></div>
+</dialog>
+
+<dialog id="qDialog">
+  <div class="dlg">
+    <img id="qBig" class="q-big" alt="Soru">
+    <div id="qInfo" class="muted"></div>
+    <input id="qEditAnswer" type="text" maxlength="40" placeholder="Doğru cevap">
+    <textarea id="qEditNote" rows="3" placeholder="Not / doğru çözüm"></textarea>
+    <div class="btns"><button id="qEdit" class="btn">✏ Düzenle</button><button id="qSolved" class="btn success"></button><button id="qDelete" class="btn" style="color:var(--bad)">Sil</button><button id="qClose" class="btn">Kapat</button></div>
+  </div>
+</dialog>
+
+<dialog id="plDialog">
+  <form method="dialog" id="plForm" class="dlg">
+    <h2 id="plTitle">Ders/Görev Ekle</h2>
+    <label>Gün<select id="plDay"></select></label>
+    <label>Ders<select id="plSubject"></select></label>
+    <label>Konu / görev notu<input id="plNote" type="text" maxlength="120" placeholder="ör. Limit soru çözümü, Paragraf 30 soru"></label>
+    <label>Hedef süre (opsiyonel)
+      <div class="two"><input id="plTarget" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+      <select id="plUnit"><option value="dk">dk</option><option value="sa">saat</option></select></div>
+    </label>
+    <div class="btns"><button type="button" id="plCancel" class="btn">Vazgeç</button><button id="plSave" class="btn primary" value="ok">Kaydet</button></div>
+  </form>
+</dialog>
+
+<nav class="tabbar" id="tabbar" aria-label="Ana menü">
+  <div class="side-brand">
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+    <div><b>YKS Takip</b><small>Çalışma Asistanı</small></div>
+  </div>
+  <div class="nav-items">
+    <button data-tab="timer" class="active"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 2v3"/></svg></span><span class="lbl-t">Kronometre</span></button>
+    <button data-tab="agenda"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span><span class="lbl-t">Ajanda</span></button>
+    <button data-tab="goals"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="lbl-t">Hedefler</span></button>
+    <button data-tab="topics"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="m9 9.5 2 2 4-4"/></svg></span><span class="lbl-t">Konular</span></button>
+    <button data-tab="plan"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><span class="lbl-t">Program</span></button>
+    <button data-tab="exams"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span><span class="lbl-t">Deneme</span></button>
+    <button data-tab="pool"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span><span class="lbl-t">Hata Defteri</span></button>
+    <button data-tab="notes"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="lbl-t">Notlar</span></button>
+  </div>
+</nav>
+
+<script src="chart.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="curriculum.js"></script>
+<script src="modules.js"></script>
+<script src="exams.js"></script>
+<script src="agenda.js"></script>
+<script src="pool.js"></script>
+<script src="goals.js"></script>
+<script src="backup.js"></script>
+</body>
+</html>
